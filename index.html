@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Earth Explorer - Materi Geografi Kelas 10</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow: hidden;
+            margin: 0;
+            height: 100vh;
+        }
+
+        .earth-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 20px auto;
+            transition: transform 0.5s ease;
+        }
+
+        .layer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            transition: all 0.5s ease;
+        }
+
+        /* Representasi visual lapisan */
+        .crust { width: 100%; height: 100%; background: #4d2c19; z-index: 1; border: 2px solid #3d2213; }
+        .mantle { width: 92%; height: 92%; background: #e63946; z-index: 2; border: 2px solid #bd2f3a; }
+        .outer-core { width: 50%; height: 50%; background: #fca311; z-index: 3; border: 2px solid #e5940e; }
+        .inner-core { width: 25%; height: 25%; background: #ffffff; z-index: 4; border: 2px solid #e2e8f0; box-shadow: 0 0 20px #fff; }
+
+        .active-layer {
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-choice {
+            transition: all 0.2s ease;
+            background: rgba(51, 65, 85, 0.5);
+        }
+
+        .btn-choice:hover {
+            background: rgba(59, 130, 246, 0.5);
+            transform: translateX(5px);
+        }
+
+        /* Audio Control Button */
+        #audio-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #audio-toggle:hover {
+            background: rgba(59, 130, 246, 0.8);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <!-- Audio Element (Direct link used for MP3) -->
+    <audio id="bg-music" loop>
+        <source src="https://raw.githubusercontent.com/rizkyherjananto25-blip/musik-game-edukasi/main/Level_One_Joyride.mp3" type="audio/mpeg">
+        Browser kamu tidak mendukung elemen audio.
+    </audio>
+
+    <button id="audio-toggle" title="Toggle Music">
+        <svg id="music-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+    </button>
+
+    <!-- Header & Score -->
+    <div class="w-full max-w-2xl flex justify-between items-center mb-4">
+        <div>
+            <h1 class="text-2xl font-extrabold text-blue-400">Earth Explorer</h1>
+            <p class="text-sm text-slate-400">Misi: Menembus Inti Bumi</p>
+        </div>
+        <div class="text-right">
+            <div class="text-lg font-bold">Skor: <span id="score">0</span></div>
+            <div class="text-sm text-red-400">Nyawa: <span id="lives">❤️❤️❤️</span></div>
+        </div>
+    </div>
+
+    <!-- Game Main Area -->
+    <div id="game-container" class="w-full max-w-2xl glass-panel rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-10">
+            <div class="earth-container mb-8">
+                <div class="layer crust"></div>
+                <div class="layer mantle"></div>
+                <div class="layer outer-core"></div>
+                <div class="layer inner-core"></div>
+            </div>
+            <h2 class="text-3xl font-bold mb-4">Siap Menjelajah?</h2>
+            <p class="mb-8 text-slate-300">Jawab pertanyaan dengan benar untuk turun ke lapisan bumi yang lebih dalam. Hati-hati, tekanan dan suhu semakin tinggi!</p>
+            <button onclick="startGame()" class="bg-blue-600 hover:bg-blue-500 px-10 py-4 rounded-full font-bold text-xl transition-transform active:scale-95 shadow-lg shadow-blue-500/20">
+                MULAI MISI
+            </button>
+        </div>
+
+        <!-- Question Screen -->
+        <div id="question-screen" class="hidden">
+            <div class="flex flex-col md:flex-row gap-6 items-center">
+                <div class="w-40 h-40 relative flex-shrink-0">
+                    <div id="mini-earth" class="w-full h-full relative">
+                        <div id="vis-crust" class="layer crust"></div>
+                        <div id="vis-mantle" class="layer mantle"></div>
+                        <div id="vis-outer-core" class="layer outer-core"></div>
+                        <div id="vis-inner-core" class="layer inner-core"></div>
+                    </div>
+                </div>
+                <div class="flex-grow">
+                    <div id="layer-indicator" class="inline-block px-3 py-1 rounded-full bg-blue-900 text-blue-200 text-xs font-bold mb-2 uppercase tracking-widest">
+                        LAPISAN: KERAK BUMI
+                    </div>
+                    <h3 id="question-text" class="text-xl font-semibold leading-relaxed mb-6">
+                        Sedang memuat pertanyaan...
+                    </h3>
+                </div>
+            </div>
+
+            <div id="choices-container" class="grid grid-cols-1 gap-3 mt-4">
+                <!-- Tombol pilihan akan muncul di sini -->
+            </div>
+        </div>
+
+        <!-- Feedback Overlay -->
+        <div id="feedback" class="hidden absolute inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/90">
+            <div class="text-center">
+                <div id="feedback-icon" class="text-6xl mb-4">✅</div>
+                <h4 id="feedback-title" class="text-2xl font-bold mb-2">Benar!</h4>
+                <p id="feedback-text" class="text-slate-300 mb-6">Penjelasan materi akan muncul di sini.</p>
+                <button id="next-btn" class="bg-white text-slate-900 px-8 py-2 rounded-full font-bold hover:bg-blue-100 transition-colors">LANJUTKAN</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="hidden text-center py-10">
+            <h2 id="end-title" class="text-4xl font-extrabold mb-4 text-red-500">MISI GAGAL</h2>
+            <p id="end-msg" class="text-xl mb-8">Kamu belum berhasil mencapai inti bumi.</p>
+            <div class="text-2xl font-bold mb-8 text-blue-400">Skor Akhir: <span id="final-score">0</span></div>
+            <button onclick="location.reload()" class="bg-slate-700 hover:bg-slate-600 px-10 py-3 rounded-full font-bold transition-all">
+                COBA LAGI
+            </button>
+        </div>
+    </div>
+
+    <!-- Info Footer -->
+    <p class="mt-6 text-slate-500 text-sm">Materi Geografi Kelas 10 - Litosfer</p>
+
+    <script>
+        const music = document.getElementById('bg-music');
+        const audioBtn = document.getElementById('audio-toggle');
+        const musicIcon = document.getElementById('music-icon');
+        let isMuted = false;
+
+        const questions = [
+            {
+                layer: "Kerak Bumi",
+                question: "Lapisan bumi paling luar yang bersifat padat dan menjadi tempat tinggal makhluk hidup disebut...",
+                choices: ["Litosfer", "Astenosfer", "Barisfer", "Mesosfer"],
+                correct: 0,
+                info: "Litosfer berasal dari kata 'lithos' (batuan) dan 'sphaira' (lapisan). Ini mencakup kerak bumi dan bagian atas mantel."
+            },
+            {
+                layer: "Kerak Bumi",
+                question: "Kerak bumi terdiri dari dua jenis, yaitu kerak benua dan kerak samudra. Unsur utama pembentuk kerak benua adalah...",
+                choices: ["Sima (Silisium-Magnesium)", "Sial (Silisium-Aluminium)", "Nife (Nikel-Ferum)", "Felsik-Mafik"],
+                correct: 1,
+                info: "Kerak benua didominasi oleh granit (Sial), sedangkan kerak samudra didominasi oleh basal (Sima)."
+            },
+            {
+                layer: "Mantel Bumi",
+                question: "Lapisan yang terletak di bawah kerak bumi dan memiliki ketebalan sekitar 2.900 km adalah...",
+                choices: ["Inti Luar", "Inti Dalam", "Mantel (Selubung)", "Litosfer Tengah"],
+                correct: 2,
+                info: "Mantel bumi merupakan bagian terbesar dari volume bumi (sekitar 84%)."
+            },
+            {
+                layer: "Mantel Bumi",
+                question: "Bagian mantel bumi yang bersifat agak kental dan menjadi tempat bergesernya lempeng-lempeng tektonik disebut...",
+                choices: ["Mesosfer", "Astenosfer", "Eksosfer", "Stratosfer"],
+                correct: 1,
+                info: "Astenosfer memiliki sifat plastis (semi-cair) yang memungkinkan lempeng tektonik di atasnya bergerak."
+            },
+            {
+                layer: "Inti Luar",
+                question: "Inti luar bumi tersusun atas material cair pekat yang terdiri dari besi dan nikel. Mengapa inti luar berbentuk cair?",
+                choices: ["Tekanan terlalu rendah", "Suhu sangat tinggi melebihi titik leleh", "Tidak ada oksigen", "Adanya arus konveksi air"],
+                correct: 1,
+                info: "Meskipun suhunya sangat tinggi (4.000-5.000°C), tekanan di inti luar belum cukup kuat untuk memadatkan logam tersebut."
+            },
+            {
+                layer: "Inti Luar",
+                question: "Pergerakan logam cair di inti luar bumi dipercaya bertanggung jawab atas terciptanya...",
+                choices: ["Gelombang Tsunami", "Medan Magnet Bumi", "Gunung Berapi", "Arus Laut"],
+                correct: 1,
+                info: "Fenomena ini disebut 'Geodynamo', yang menghasilkan medan magnet yang melindungi bumi dari radiasi matahari."
+            },
+            {
+                layer: "Inti Dalam",
+                question: "Inti dalam bumi memiliki suhu yang lebih panas dari inti luar, namun berbentuk padat. Hal ini disebabkan oleh...",
+                choices: ["Suhu yang mendingin", "Tekanan yang sangat luar biasa hebat", "Kandungan es abadi", "Reaksi kimia nitrogen"],
+                correct: 1,
+                info: "Tekanan di pusat bumi begitu besar sehingga atom-atom besi tertekan rapat dan tetap dalam fase padat meskipun suhunya mencapai 6.000°C."
+            },
+            {
+                layer: "Inti Dalam",
+                question: "Unsur logam utama yang menyusun inti bumi (Barisfer) adalah...",
+                choices: ["Emas dan Perak", "Oksigen dan Silikon", "Besi dan Nikel", "Aluminium dan Magnesium"],
+                correct: 2,
+                info: "Lapisan ini sering disebut lapisan Nife (Nikel dan Ferrum/Besi)."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 3;
+
+        // Audio controls
+        audioBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            music.muted = isMuted;
+            musicIcon.style.opacity = isMuted ? "0.3" : "1";
+            if (!isMuted && music.paused) music.play();
+        });
+
+        function updateUI() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('lives').innerText = "❤️".repeat(lives);
+        }
+
+        function startGame() {
+            // Start music on first interaction
+            music.play().catch(e => console.log("Music play blocked by browser."));
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestionIndex];
+            const qText = document.getElementById('question-text');
+            const choicesContainer = document.getElementById('choices-container');
+            const layerIndicator = document.getElementById('layer-indicator');
+
+            layerIndicator.innerText = `LAPISAN: ${q.layer}`;
+            qText.innerText = q.question;
+            choicesContainer.innerHTML = '';
+
+            highlightLayer(q.layer);
+
+            q.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-choice w-full text-left p-4 rounded-xl border border-slate-700 hover:border-blue-500 flex items-center gap-4 group";
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-sm font-bold group-hover:bg-blue-600">${String.fromCharCode(65 + index)}</span>
+                    <span>${choice}</span>
+                `;
+                btn.onclick = () => checkAnswer(index);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function highlightLayer(layerName) {
+            const mappings = {
+                "Kerak Bumi": "vis-crust",
+                "Mantel Bumi": "vis-mantle",
+                "Inti Luar": "vis-outer-core",
+                "Inti Dalam": "vis-inner-core"
+            };
+
+            document.querySelectorAll('.layer').forEach(l => l.classList.remove('active-layer'));
+            
+            const targetId = mappings[layerName];
+            if (targetId) {
+                document.getElementById(targetId).classList.add('active-layer');
+            }
+        }
+
+        function checkAnswer(index) {
+            const q = questions[currentQuestionIndex];
+            const feedback = document.getElementById('feedback');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackText = document.getElementById('feedback-text');
+            const feedbackIcon = document.getElementById('feedback-icon');
+
+            if (index === q.correct) {
+                score += 10;
+                feedbackTitle.innerText = "BENAR!";
+                feedbackTitle.className = "text-2xl font-bold mb-2 text-green-400";
+                feedbackIcon.innerText = "✅";
+                feedbackText.innerText = q.info;
+            } else {
+                lives--;
+                feedbackTitle.innerText = "KURANG TEPAT";
+                feedbackTitle.className = "text-2xl font-bold mb-2 text-red-400";
+                feedbackIcon.innerText = "❌";
+                feedbackText.innerText = `Jawaban yang benar adalah: ${q.choices[q.correct]}. \n\n ${q.info}`;
+            }
+
+            updateUI();
+            feedback.classList.remove('hidden');
+
+            document.getElementById('next-btn').onclick = () => {
+                feedback.classList.add('hidden');
+                if (lives <= 0) {
+                    endGame(false);
+                } else {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < questions.length) {
+                        showQuestion();
+                    } else {
+                        endGame(true);
+                    }
+                }
+            };
+        }
+
+        function endGame(isWin) {
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.remove('hidden');
+            
+            const title = document.getElementById('end-title');
+            const msg = document.getElementById('end-msg');
+            const finalScore = document.getElementById('final-score');
+
+            finalScore.innerText = score;
+
+            if (isWin) {
+                title.innerText = "MISI BERHASIL!";
+                title.className = "text-4xl font-extrabold mb-4 text-green-400";
+                msg.innerText = "Selamat! Kamu telah mencapai inti bumi dan menguasai materi lapisan-lapisan bumi.";
+            } else {
+                title.innerText = "MISI GAGAL";
+                title.className = "text-4xl font-extrabold mb-4 text-red-500";
+                msg.innerText = "Suhu dan tekanan terlalu ekstrem. Pelajari kembali materi Geografi untuk mencoba lagi!";
+            }
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
